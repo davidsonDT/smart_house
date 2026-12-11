@@ -1,1 +1,1 @@
-# smart_house
+# index.html

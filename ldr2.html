@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Lighting HQ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf4fc;color:#263b50;font:16px system-ui}
+main{max-width:1180px;margin:auto;padding:20px}
+header,.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header h1{margin:4px 0}header>div:first-child{flex:1}
+button,select,input{font:inherit}
+button,select{padding:9px 13px;border:1px solid #b9cce0;border-radius:9px;background:white;color:#263b50;cursor:pointer}
+button:disabled,input:disabled{opacity:.45;cursor:default}
+.primary{background:#315e89;color:white;border-color:#315e89}
+.layout{display:grid;grid-template-columns:1.7fr 1fr;gap:16px}
+.panel{background:white;border:1px solid #d7e4ef;border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 12px}
+small,.muted{color:#526b83}
+svg{width:100%;display:block}
+#room{border-radius:12px}
+label{display:block;margin:12px 0 4px}
+input[type=range]{width:100%;accent-color:#527eab}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.stat{background:#edf4fc;padding:10px;border-radius:10px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+pre{white-space:pre-wrap;background:#eef3f8;padding:12px;border-radius:8px;font-size:13px}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600}
+#status{font-size:14px}#raw{overflow-wrap:anywhere}
+a{color:#315e89}
+
+/* Room & celebration */
+.roomWrap{position:relative;overflow:hidden;border-radius:12px}
+.confetti{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:fall 2.4s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(460px) rotate(720deg);opacity:.2}}
+#bigBanner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);opacity:0;background:#315e89;color:white;padding:14px 22px;border-radius:14px;font-weight:700;font-size:22px;text-align:center;transition:.35s;pointer-events:none;box-shadow:0 10px 30px #0004}
+#bigBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#bigBanner small{display:block;color:#dbeafe;font-weight:400;font-size:14px}
+
+/* Mission panel */
+.missionHead{display:flex;align-items:center;gap:12px}
+.missionHead .icon{font-size:34px}
+.missionHead h2{margin:0}
+.bar{height:10px;background:#e2ebf4;border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#527eab;border-radius:6px;transition:width .4s}
+#steps{list-style:none;padding:0;margin:12px 0}
+#steps li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;margin:4px 0;color:#7a8ea3}
+#steps li .dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #b9cce0;display:grid;place-items:center;font-size:13px;font-weight:700}
+#steps li.done{color:#2f6b47}
+#steps li.done .dot{background:#3f9a63;border-color:#3f9a63;color:white}
+#steps li.now{background:#fff7d6;color:#263b50;font-weight:600}
+#steps li.now .dot{border-color:#d29a00;color:#9a6b00}
+#steps li .prog{margin-left:auto;font-weight:700;color:#9a6b00;white-space:nowrap}
+#challenge{min-height:0}
+.challengeBox{background:#f3f7fb;border:2px dashed #b9cce0;border-radius:12px;padding:12px;margin:8px 0;text-align:center}
+.challengeBox .big{font-size:30px;font-weight:800}
+#feedback{font-size:14px}
+.hint{background:#eef6ff;border-left:4px solid #527eab;padding:8px 10px;border-radius:6px;font-size:14px}
+
+/* Mission picker */
+.mcard{display:flex;width:100%;text-align:left;gap:10px;align-items:center;margin:6px 0;padding:10px}
+.mcard .ic{font-size:22px}
+.mcard .nm{flex:1}
+.mcard .pips{letter-spacing:2px;color:#d29a00;font-size:13px}
+.mcard[aria-pressed=true]{border:2px solid #315e89;background:#eef4fb}
+.mcard.complete .nm::after{content:' ✓';color:#3f9a63;font-weight:700}
+
+/* Scoreboard */
+.score{margin:10px 0}
+.score .row{justify-content:space-between}
+.score b{font-variant-numeric:tabular-nums}
+#ecoBar i{background:#3f9a63}
+
+/* Badges */
+#badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.badge{background:#f3f7fb;border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;color:#7a8ea3}
+.badge .e{font-size:26px;display:block;filter:grayscale(1);opacity:.35}
+.badge.got{background:#fff7d6;color:#263b50;font-weight:600}
+.badge.got .e{filter:none;opacity:1}
+#toast{position:fixed;right:18px;bottom:18px;background:#263b50;color:white;padding:12px 16px;border-radius:12px;transform:translateY(140%);transition:.35s;z-index:9;max-width:300px;box-shadow:0 10px 30px #0004}
+#toast.show{transform:none}
+
+/* Chart */
+.viz-root{--surface-1:#ffffff;--text-primary:#263b50;--text-secondary:#526b83;--grid:#e3eaf1;--series-1:#257de0;--lamp:#f2a600;position:relative}
+#chart text{font:12px system-ui;fill:var(--text-secondary)}
+#tip{position:absolute;pointer-events:none;background:#263b50;color:white;font-size:13px;padding:6px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-110%);display:none}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:4px 6px;border-bottom:1px solid #e3eaf1;text-align:right}th:first-child,td:first-child{text-align:left}
+
+@media(max-width:820px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){.confetti{display:none}.bar i,#bigBanner,#toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><small>SMART HOUSE HQ / LIGHTING LAB · v2.0</small><h1>💡 Smart Lighting HQ</h1></div>
+  <a href="https://makecode.microbit.org/" target="_blank" rel="noopener">Open MakeCode</a>
+  <button id="mute" aria-pressed="false">🔊 Sound on</button>
+  <button class="primary" id="connect">Connect USB</button>
+  <button id="disconnect" disabled>Disconnect</button>
+</header>
+<p id="status">Not connected. Connect your micro:bit or open Teacher preview.</p>
+
+<div class="layout">
+<section>
+  <div class="panel">
+    <div class="roomWrap" id="roomWrap">
+    <svg id="room" viewBox="0 0 720 430" role="img" aria-label="Living room with a window, a ceiling light and Pixel the cat on the sofa. The daylight and the lamp change with your readings.">
+      <defs>
+        <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#e6e0d5"/><stop offset="1" stop-color="#c6b9a8"/></linearGradient>
+        <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#bfa58b"/><stop offset="1" stop-color="#80654f"/></linearGradient>
+        <radialGradient id="glow"><stop stop-color="#fff1a8" stop-opacity=".85"/><stop offset="1" stop-color="#fff1a8" stop-opacity="0"/></radialGradient>
+        <linearGradient id="beamG" x2="0" y2="1"><stop stop-color="#fff3b0" stop-opacity=".75"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></linearGradient>
+        <clipPath id="winClip"><rect x="56" y="89" width="258" height="168"/></clipPath>
+      </defs>
+      <rect width="720" height="430" fill="url(#wall)"/>
+      <path d="M0 305H720V430H0Z" fill="url(#floor)"/>
+      <path d="M0 0H720L660 50H60Z" fill="#f7f3eb"/>
+      <rect x="45" y="78" width="280" height="190" rx="3" fill="#f8f5ee" stroke="#a69d90" stroke-width="5"/>
+      <g clip-path="url(#winClip)">
+        <rect id="sky" x="56" y="89" width="258" height="168" fill="#9ed0f0"/>
+        <g id="night" opacity="0">
+          <path d="M118 104a20 20 0 1 0 16 33a15 15 0 1 1 -16 -33z" fill="#f8f4d8"/>
+          <g fill="#fff"><circle cx="170" cy="112" r="1.6"/><circle cx="210" cy="132" r="1.2"/><circle cx="250" cy="104" r="1.8"/><circle cx="292" cy="140" r="1.3"/><circle cx="84" cy="150" r="1.2"/><circle cx="226" cy="160" r="1.5"/><circle cx="150" cy="150" r="1"/></g>
+        </g>
+        <circle id="sun" cx="258" cy="123" r="22" fill="#ffe6a1"/>
+        <path d="M56 218Q110 150 170 218T314 203V257H56Z" fill="#779b80"/>
+      </g>
+      <path d="M185 89V257M56 173H314" stroke="#f8f5ee" stroke-width="8"/>
+      <path d="M39 73H331" stroke="#776b5d" stroke-width="5"/>
+      <path d="M38 77L68 77L83 274H38Z M332 77H302L287 274H332Z" fill="#d1bca1"/>
+      <rect x="425" y="98" width="210" height="115" rx="4" fill="#574d45"/>
+      <rect x="434" y="107" width="192" height="97" fill="#a8b8a7"/>
+      <path d="M434 188L490 130L530 174L570 120L626 188Z" fill="#718f82"/>
+      <ellipse cx="400" cy="382" rx="260" ry="36" fill="#e4d9c8"/>
+      <rect x="350" y="255" width="310" height="98" rx="18" fill="#8c9fa7"/>
+      <rect x="365" y="236" width="138" height="72" rx="14" fill="#aebec2"/>
+      <rect x="506" y="236" width="138" height="72" rx="14" fill="#aebec2"/>
+      <rect x="340" y="280" width="37" height="66" rx="12" fill="#82969f"/>
+      <rect x="638" y="280" width="37" height="66" rx="12" fill="#82969f"/>
+      <rect x="385" y="350" width="12" height="17" fill="#65564a"/>
+      <rect x="625" y="350" width="12" height="17" fill="#65564a"/>
+      <!-- Pixel the cat -->
+      <g id="cat">
+        <path d="M612 290Q650 285 640 250Q636 238 628 244" stroke="#c9752f" stroke-width="9" fill="none" stroke-linecap="round"/>
+        <ellipse cx="585" cy="285" rx="38" ry="26" fill="#e8964a"/>
+        <path d="M565 268q8 10 0 22M585 262q8 12 0 26M604 266q6 10 0 20" stroke="#c9752f" stroke-width="4" fill="none"/>
+        <circle cx="552" cy="256" r="22" fill="#e8964a"/>
+        <path d="M534 244L536 222L550 236ZM556 236L570 222L571 245Z" fill="#e8964a"/>
+        <path d="M538 238L539 228L546 235ZM559 235L566 228L566 238Z" fill="#f3b7a1"/>
+        <g id="eyesOpen" fill="#263b50"><circle cx="544" cy="254" r="3.2"/><circle cx="561" cy="254" r="3.2"/></g>
+        <g id="eyesHappy" stroke="#263b50" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0"><path d="M540 256q4 -5 8 0M557 256q4 -5 8 0"/></g>
+        <g id="eyesWide" opacity="0"><circle cx="544" cy="253" r="6" fill="white"/><circle cx="561" cy="253" r="6" fill="white"/><circle cx="544" cy="253" r="3.5" fill="#263b50"/><circle cx="561" cy="253" r="3.5" fill="#263b50"/></g>
+        <g id="eyesCross" stroke="#263b50" stroke-width="2.5" stroke-linecap="round" opacity="0"><path d="M539 251l9 4M566 251l-9 4"/><circle cx="544" cy="257" r="2" fill="#263b50"/><circle cx="561" cy="257" r="2" fill="#263b50"/></g>
+        <path d="M549 263l3 3l3 -3" stroke="#a5532a" stroke-width="2" fill="none"/>
+        <path d="M534 262h-12M534 266l-11 3M570 262h12M570 266l11 3" stroke="#7a5a44" stroke-width="1.2"/>
+      </g>
+      <ellipse cx="305" cy="351" rx="90" ry="20" fill="#a47e5d"/>
+      <path d="M250 355V394M360 355V394" stroke="#76543e" stroke-width="8"/>
+      <rect x="290" y="336" width="34" height="8" rx="2" fill="#4f6d8f"/>
+      <rect x="96" y="298" width="52" height="64" rx="6" fill="#b67d5b"/>
+      <path d="M122 300Q65 230 100 235Q128 240 122 300M122 300Q175 224 176 260Q166 290 122 300" fill="#547b58"/>
+      <rect id="shade" width="720" height="430" fill="#14223d" opacity="0"/>
+      <path id="beam" d="M312 75H408L560 420H160Z" fill="url(#beamG)" opacity="0"/>
+      <g id="lampGlow" opacity="0"><ellipse cx="360" cy="205" rx="340" ry="220" fill="url(#glow)"/></g>
+      <path d="M360 0V48" stroke="#665d52" stroke-width="5"/>
+      <path id="lamp" d="M325 48H395L410 75H310Z" fill="#d1c6b5"/>
+      <rect x="675" y="180" width="26" height="40" rx="4" fill="#f8fafc"/>
+      <circle id="switchDot" cx="688" cy="200" r="5" fill="#8a98a4"/>
+      <!-- Energy meter -->
+      <g transform="translate(688 250)">
+        <circle r="16" fill="#f8fafc" stroke="#8a98a4" stroke-width="2"/>
+        <line id="meterNeedle" x1="0" y1="0" x2="0" y2="-12" stroke="#c2410c" stroke-width="2.5" stroke-linecap="round"/>
+        <text y="30" text-anchor="middle" font-size="10" fill="#526b83" font-family="system-ui">kWh</text>
+      </g>
+      <!-- Speech bubble -->
+      <g id="bubble">
+        <rect id="bubbleRect" x="380" y="160" width="300" height="38" rx="12" fill="white" stroke="#263b50" stroke-width="2"/>
+        <path d="M548 197L552 214L563 197" fill="white" stroke="#263b50" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="547" y="194" width="18" height="5" fill="white"/>
+        <text id="bubbleText" x="670" y="185" text-anchor="end" font-size="16" font-weight="600" fill="#263b50" font-family="system-ui">Hi! I'm Pixel.</text>
+      </g>
+    </svg>
+    <div id="bigBanner" role="status"></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Light reading</small><b id="lightVal">—</b></div>
+      <div class="stat"><small>Room light</small><b id="output">OFF</b></div>
+      <div class="stat"><small>Relative power*</small><b id="energy">0%</b></div>
+      <div class="stat"><small>Pixel's mood</small><b id="moodVal">—</b></div>
+    </div>
+    <p><small>*Illustrative brightness-based estimate, not measured electrical power.</small></p>
+  </div>
+
+  <div class="panel" id="missionPanel">
+    <div class="missionHead"><span class="icon" id="mIcon">🌗</span><div style="flex:1"><small id="mNum">MISSION 1 OF 5</small><h2 id="mName">Automatic lighting</h2></div><b id="mProg">0/5</b></div>
+    <div class="bar" style="margin-top:10px"><i id="mBar"></i></div>
+    <p id="missionText"></p>
+    <ol id="steps"></ol>
+    <div id="challenge" aria-live="polite"></div>
+    <p id="feedback"></p>
+    <div class="row"><button id="nextMission" class="primary" hidden>Next mission →</button><button id="replay">↺ Replay this mission</button></div>
+  </div>
+
+  <div class="panel viz-root">
+    <h2>Live sensor trace <small id="chartLabel">· last 30 seconds</small></h2>
+    <svg id="chart" viewBox="0 0 720 180" role="img" aria-label="Line chart of the last 30 seconds of sensor readings, with a strip showing when the lamp was on."></svg>
+    <div id="tip"></div>
+    <p><small id="chartNote">The blue line is your sensor. The yellow strip shows when the lamp was on, and how brightly.</small></p>
+    <details id="tableWrap"><summary>Recent readings as a table</summary><table><thead><tr><th>Time</th><th id="thSeries">Reading</th><th>Lamp</th></tr></thead><tbody id="tbody"></tbody></table></details>
+  </div>
+</section>
+
+<aside>
+  <div class="panel">
+    <h2>Choose your mission</h2>
+    <div id="missionList"></div>
+  </div>
+
+  <div class="panel">
+    <h2>🐱 Pixel's scoreboard</h2>
+    <div class="score"><div class="row"><span>Smart score <small>(time Pixel is happy)</small></span><b id="smartVal">—</b></div><div class="bar"><i id="smartBar"></i></div></div>
+    <div class="score"><div class="row"><span>Energy saved <small>vs always-on</small></span><b id="ecoVal">—</b></div><div class="bar" id="ecoBar"><i></i></div></div>
+    <p class="muted" style="font-size:14px">Pixel is happy when the lamp is on in the dark and off in daylight.</p>
+    <button id="resetScore">Reset scoreboard</button>
+  </div>
+
+  <div class="panel">
+    <h2>Settings</h2>
+    <label style="margin-top:0">Darkness threshold: <b id="thresholdVal">400</b></label>
+    <input id="threshold" type="range" min="0" max="1023" value="400">
+    <label><input id="invert" type="checkbox"> Reverse LDR reading (bright = low)</label>
+    <p><small>Readings use 0–1023. Adjust the threshold after testing your actual circuit.</small></p>
+    <details><summary>Teacher preview</summary>
+      <label><input type="checkbox" id="preview"> Enable simulated inputs</label>
+      <label><input type="checkbox" id="dayCycle"> Animate a day–night cycle</label>
+      <label>Natural light</label><input id="simLight" type="range" min="0" max="1023" value="650">
+      <div class="row" style="margin-top:8px"><button id="simCover">✋ Hold to cover LDR</button><button id="simTouch">👆 Tap touch switch</button></div>
+      <label>Dimmer</label><input id="simPot" type="range" min="0" max="1023" value="700">
+      <label>Student output (0–100%)</label><input id="simOutput" type="range" min="0" max="100" value="50">
+      <p><button id="resetAll">Reset all progress &amp; badges</button></p>
+    </details>
+    <details><summary>Serial diagnostics</summary><p id="raw">No data yet.</p><p id="inputs"></p></details>
+  </div>
+
+  <div class="panel">
+    <h2>Badges <small id="badgeCount"></small></h2>
+    <div id="badges"></div>
+  </div>
+
+  <div class="panel">
+    <h2>MakeCode starter</h2>
+    <p><small>Example pin assignments only. Confirm your board and wiring first.</small></p>
+    <pre id="code"></pre>
+    <button id="copy">Copy code</button>
+    <p id="copyStatus"></p>
+  </div>
+</aside>
+</div>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+const rand = (a, b) => a + Math.random() * (b - a);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= Sound ================= */
+let actx = null, muted = !!store.get('slhq.muted', false);
+function sfx(freq, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch {}
+}
+const SND = {
+  on:    () => sfx(880, .06, 'square', .03),
+  off:   () => sfx(440, .06, 'square', .03),
+  step:  () => [660, 880].forEach((f, i) => sfx(f, .12, 'triangle', .06, i * .09)),
+  point: () => sfx(1046, .1, 'triangle', .05),
+  miss:  () => sfx(196, .25, 'sawtooth', .04),
+  win:   () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => sfx(f, .14, 'triangle', .07, i * .1)),
+  badge: () => [784, 988, 1175, 1568].forEach((f, i) => sfx(f, .12, 'square', .04, i * .08))
+};
+function renderMute() { $('mute').textContent = muted ? '🔇 Sound off' : '🔊 Sound on'; $('mute').setAttribute('aria-pressed', String(muted)); }
+$('mute').onclick = () => { muted = !muted; store.set('slhq.muted', muted); renderMute(); };
+renderMute();
+
+/* ================= Serial (protocol unchanged) ================= */
+let port = null, reader = null, reading = null, closing = false, busy = false, vals = {}, times = {}, lastTouch = null, toggled = false, override = false, brightness = 0, toggleEvents = 0;
+const fresh = k => performance.now() - (times[k] ?? -1e9) < 1800;
+const preview = () => $('preview').checked && !port;
+function doToggle() { toggled = !toggled; override = !override; toggleEvents++; }
+function touch(v) { if (v === 1 && lastTouch === 0) doToggle(); lastTouch = v; }
+function line(s) {
+  s = s.trim(); if (!s) return;
+  $('raw').textContent = s;
+  const m = s.match(/^(Light|LDR|Touch|Pot|Potentiometer|Brightness)\s*:\s*(-?\d+(?:\.\d+)?)$/i);
+  if (!m) return;
+  let k = m[1].toLowerCase();
+  if (k === 'ldr') k = 'light';
+  if (k === 'potentiometer') k = 'pot';
+  const v = Number(m[2]);
+  if (v < 0 || v > (k === 'touch' ? 1 : k === 'brightness' ? 100 : 1023) || k === 'touch' && !Number.isInteger(v)) return;
+  if (k === 'touch') { if (!fresh(k)) lastTouch = null; touch(v); }
+  vals[k] = v; times[k] = performance.now();
+}
+function reset() { vals = {}; times = {}; lastTouch = null; toggled = false; override = false; }
+function buttons() { $('connect').disabled = busy || !!port; $('disconnect').disabled = busy || !port; $('preview').disabled = !!port; }
+async function loop(p) {
+  let buf = '', decoder = new TextDecoder();
+  try {
+    reader = p.readable.getReader();
+    while (!closing) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const a = buf.split(/\r\n|\r|\n/); buf = a.pop(); a.forEach(line);
+      if (buf.length > 4096) buf = '';
+    }
+  } catch (e) { if (!closing) $('status').textContent = 'Read error: ' + e.message; }
+  finally {
+    if (reader) { reader.releaseLock(); reader = null; }
+    if (!closing) { try { await p.close(); } catch {} port = null; reset(); buttons(); $('status').textContent = 'Disconnected. Reconnect USB.'; }
+  }
+}
+$('connect').onclick = async () => {
+  if (!navigator.serial) { $('status').textContent = 'Web Serial unavailable. Open directly in Chrome or Edge on HTTPS — or try Teacher preview.'; return; }
+  busy = true; buttons();
+  try {
+    const p = await navigator.serial.requestPort(); await p.open({ baudRate: 115200 });
+    port = p; closing = false; $('preview').checked = false; reset();
+    $('status').textContent = 'USB connected — waiting for sensor readings.';
+    reading = loop(p);
+  } catch (e) { $('status').textContent = 'Connection failed: ' + e.message; }
+  finally { busy = false; buttons(); }
+};
+$('disconnect').onclick = async () => {
+  if (!port) return;
+  busy = true; closing = true; buttons();
+  try { if (reader) await reader.cancel(); await reading; await port.close(); }
+  catch (e) { $('status').textContent = e.message; }
+  finally { port = null; busy = false; reset(); buttons(); $('status').textContent = 'USB disconnected.'; }
+};
+
+/* ================= Missions ================= */
+const ORDER = ['auto', 'touch', 'dim', 'combined', 'mirror'];
+let mm = {};        // mission-wide memory (reset when the mission changes)
+let ms = {};        // memory for the current step
+let catSay = null;  // {text, mood, until}
+function say(text, mood = 'happy', secs = 1.6) { catSay = { text, mood, until: performance.now() + secs * 1000 }; }
+function newTarget(b) { let t; do { t = Math.round(rand(3, 18)) * 5; } while (Math.abs(t - b) < 20); return t; }
+
+const MISSIONS = {
+  auto: {
+    name: 'Automatic lighting', icon: '🌗', badge: 'auto',
+    brief: 'Cover the LDR. Predict when the ceiling light will turn on. Change the threshold and test again.',
+    steps: [
+      { text: 'Get a live light reading', check: f => f.ready },
+      { text: 'Cover the LDR so the light turns ON', check: f => f.b > 0, hint: 'Cup your hand over the LDR. If nothing happens, raise the threshold.' },
+      { text: 'Uncover it so the light turns OFF', check: f => f.ready && f.b === 0, hint: 'Let the light back in. If it stays on, lower the threshold.' },
+      { text: 'Switch it on and off 3 more times', enter: () => ms.n = 0,
+        check: f => { if (f.b > 0 && f.prevB === 0) ms.n++; return ms.n >= 3; }, prog: () => `${ms.n}/3` },
+      { text: 'Calibrate: set the threshold halfway between your dark and bright readings',
+        check: f => {
+          const lo = mm.min, hi = mm.max, r = hi - lo;
+          return r > 120 && f.threshold > lo + r * .25 && f.threshold < hi - r * .25;
+        },
+        hint: () => mm.max - mm.min > 120
+          ? `Your covered reading ≈ ${Math.round(mm.min)} and bright ≈ ${Math.round(mm.max)}. Aim for about ${Math.round((mm.min + mm.max) / 2)}.`
+          : 'Cover and uncover the LDR again so I can see your darkest and brightest readings.' }
+    ]
+  },
+  touch: {
+    name: 'Touch switch', icon: '👆', badge: 'touch',
+    brief: 'Tap the touch sensor once to switch the light on. Tap again to switch it off.',
+    steps: [
+      { text: 'Receive a touch reading', check: f => f.ready },
+      { text: 'Tap to switch the light ON', check: f => f.b > 0 },
+      { text: 'Tap again to switch it OFF', check: f => f.ready && f.b === 0 },
+      { text: "Answer 3 of Pixel's requests in time", enter: f => { ms.ok = 0; ms.pause = .6; ms.want = null; },
+        check: (f, dt) => {
+          if (ms.pause > 0) { ms.pause -= dt; if (ms.pause <= 0) { ms.want = !(f.b > 0); ms.t = 5; } return false; }
+          ms.t -= dt;
+          if ((f.b > 0) === ms.want) { ms.ok++; SND.point(); say(['Thanks!', 'Purrfect!', 'Yay!'][ms.ok % 3]); ms.pause = 1.4; }
+          else if (ms.t <= 0) { SND.miss(); say('Too slow! Again…', 'waste'); ms.pause = 1.4; }
+          return ms.ok >= 3;
+        },
+        prog: () => `${ms.ok}/3`,
+        challenge: () => ms.pause > 0 || ms.want === null ? '<div class="challengeBox">Get ready…</div>'
+          : `<div class="challengeBox"><div>Pixel says:</div><div class="big">${ms.want ? '💡 Lights ON!' : '🌙 Lights OFF!'}</div><div class="bar" style="margin-top:8px"><i style="width:${Math.max(0, ms.t / 5 * 100)}%;transition:none;background:#d29a00"></i></div></div>` },
+      { text: 'Speed tapper: 6 taps in 5 seconds', enter: () => ms.taps = [],
+        check: f => { const now = performance.now(); for (let i = 0; i < f.toggles; i++) ms.taps.push(now); ms.taps = ms.taps.filter(t => now - t < 5000); return ms.taps.length >= 6; },
+        prog: () => `${ms.taps.length}/6`, hint: 'Tap fast! Does the sensor catch every tap? Try a shorter basic.pause().' }
+    ]
+  },
+  dim: {
+    name: 'Smart dimmer', icon: '🎚️', badge: 'dim',
+    brief: 'Turn the potentiometer to change the brightness. Compare the input and output values.',
+    steps: [
+      { text: 'Receive a dimmer reading', check: f => f.ready },
+      { text: 'Turn the dimmer all the way down (under 3%)', check: f => f.ready && f.b < 3 },
+      { text: 'Turn it all the way up (over 97%)', check: f => f.b > 97 },
+      { text: 'Hit 3 target brightnesses (hold for 1.5 s)', enter: f => { ms.hits = 0; ms.hold = 0; ms.target = newTarget(f.b); },
+        check: (f, dt) => {
+          if (Math.abs(f.b - ms.target) <= 4) { ms.hold += dt; if (ms.hold >= 1.5) { ms.hits++; SND.point(); say('Spot on!'); ms.target = newTarget(f.b); ms.hold = 0; } }
+          else ms.hold = 0;
+          return ms.hits >= 3;
+        },
+        prog: () => `${ms.hits}/3`,
+        challenge: f => `<div class="challengeBox"><div>Target</div><div class="big">${ms.target}%</div><div>You: <b>${f.ready ? f.b + '%' : '—'}</b> ${Math.abs(f.b - ms.target) <= 4 ? '🎯 hold it…' : f.b < ms.target ? '⬆ turn up' : '⬇ turn down'}</div><div class="bar" style="margin-top:8px"><i style="width:${ms.hold / 1.5 * 100}%;transition:none;background:#3f9a63"></i></div></div>` },
+      { text: 'Cosy mode: hold 25–35% for 3 seconds', enter: () => ms.t = 0,
+        check: (f, dt) => { ms.t = f.b >= 25 && f.b <= 35 ? ms.t + dt : 0; return ms.t >= 3; },
+        prog: () => `${ms.t.toFixed(1)} s` }
+    ]
+  },
+  combined: {
+    name: 'Automatic + manual override', icon: '🔀', badge: 'combined',
+    brief: 'Cover the LDR to activate automatic lighting. Tap the touch sensor to switch between automatic and manual dimmer control.',
+    steps: [
+      { text: 'Receive light and touch readings', check: f => f.ready },
+      { text: 'Automatic: cover the LDR so the light turns ON', check: f => !f.override && f.b > 0 },
+      { text: 'Tap to switch to manual override', check: f => f.ready && f.override },
+      { text: 'Use the dimmer to set the light below 30% (but not off)', check: f => f.override && f.b > 0 && f.b < 30 },
+      { text: 'Tap again to go back to automatic', check: f => f.ready && !f.override }
+    ]
+  },
+  mirror: {
+    name: 'Student code / digital twin', icon: '🪞', badge: 'mirror',
+    brief: 'Program the micro:bit to control real LEDs. Send the commanded brightness as Brightness: 0–100 to mirror it here.',
+    steps: [
+      { text: 'Send a Brightness reading', check: f => f.ready },
+      { text: 'Send 0% (off)', check: f => f.ready && f.b === 0 },
+      { text: 'Send 100% (full)', check: f => f.b === 100 },
+      { text: 'Send a value between 30% and 70%', check: f => f.b >= 30 && f.b <= 70 },
+      { text: 'Smooth fade: send 10 different values within 5 seconds', enter: () => ms.v = [],
+        check: f => { const now = performance.now(); if (f.ready && (!ms.v.length || ms.v.at(-1).b !== f.b)) ms.v.push({ t: now, b: f.b }); ms.v = ms.v.filter(x => now - x.t < 5000); return new Set(ms.v.map(x => x.b)).size >= 10; },
+        prog: () => `${new Set(ms.v.map(x => x.b)).size}/10`, hint: 'Try a for loop that counts brightness from 0 to 100 with a short pause.' }
+    ]
+  }
+};
+
+let progress = store.get('slhq.progress', {});      // mission -> steps completed
+let badges = new Set(store.get('slhq.badges', []));
+const BADGES = [
+  { id: 'first',    e: '💡', name: 'First Light' },
+  { id: 'night',    e: '🌙', name: 'Night Light' },
+  { id: 'eco',      e: '🌱', name: 'Eco Hero' },
+  { id: 'auto',     e: '🌗', name: 'Auto Pilot' },
+  { id: 'touch',    e: '👆', name: 'Tap Master' },
+  { id: 'dim',      e: '🎚️', name: 'Dimmer Pro' },
+  { id: 'combined', e: '🔀', name: 'Override Boss' },
+  { id: 'mirror',   e: '🪞', name: 'Digital Twin' },
+  { id: 'engineer', e: '🏆', name: 'Smart House Engineer' }
+];
+let mode = store.get('slhq.mode', 'auto');
+if (!MISSIONS[mode]) mode = 'auto';
+
+function stepIndex(m = mode) { return Math.min(progress[m] || 0, MISSIONS[m].steps.length); }
+function isComplete(m) { return stepIndex(m) >= MISSIONS[m].steps.length; }
+
+function award(id) {
+  if (badges.has(id)) return;
+  badges.add(id); store.set('slhq.badges', [...badges]);
+  const b = BADGES.find(x => x.id === id);
+  toast(`${b.e} Badge unlocked: <b>${b.name}</b>`); SND.badge(); renderBadges();
+  if (ORDER.every(m => badges.has(m))) award('engineer');
+}
+let toastTimer;
+function toast(html) { const t = $('toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
+let bannerTimer;
+function banner(title, sub) { const b = $('bigBanner'); b.innerHTML = `${title}<small>${sub}</small>`; b.classList.add('show'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => b.classList.remove('show'), 2600); }
+function confetti() {
+  if (reduceMotion) return;
+  const colors = ['#257de0', '#f2a600', '#3f9a63', '#ec4647', '#6a4ce2', '#ee7fac'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('i'); c.className = 'confetti';
+    c.style.left = rand(0, 100) + '%'; c.style.background = colors[i % colors.length];
+    c.style.animationDelay = rand(0, .6) + 's'; c.style.animationDuration = rand(1.8, 2.8) + 's';
+    $('roomWrap').appendChild(c); setTimeout(() => c.remove(), 3600);
+  }
+}
+
+function enterStep(f) {
+  ms = {};
+  const s = MISSIONS[mode].steps[stepIndex()];
+  if (s && s.enter) s.enter(f);
+}
+function selectMission(m) {
+  mode = m; store.set('slhq.mode', m);
+  toggled = false; override = false; lastTouch = null; mm = { min: Infinity, max: -Infinity };
+  enterStep(lastFrame); starter(); renderMissionList(); renderSteps(); hist.length = 0;
+}
+$('nextMission').onclick = () => { const i = ORDER.indexOf(mode); selectMission(ORDER[(i + 1) % ORDER.length]); };
+$('replay').onclick = () => { progress[mode] = 0; store.set('slhq.progress', progress); selectMission(mode); };
+$('resetAll').onclick = () => {
+  if (!confirm('Reset all mission progress and badges on this computer?')) return;
+  progress = {}; badges = new Set(); store.set('slhq.progress', progress); store.set('slhq.badges', []);
+  renderBadges(); selectMission('auto'); resetScore();
+};
+
+function renderMissionList() {
+  const box = $('missionList'); box.innerHTML = '';
+  ORDER.forEach((m, i) => {
+    const M = MISSIONS[m], n = M.steps.length, d = stepIndex(m);
+    const b = document.createElement('button');
+    b.className = 'mcard' + (d >= n ? ' complete' : '');
+    b.setAttribute('aria-pressed', String(m === mode));
+    b.innerHTML = `<span class="ic">${M.icon}</span><span class="nm">${i + 1} · ${M.name}</span><span class="pips" aria-label="${d} of ${n} steps done">${'★'.repeat(d)}${'☆'.repeat(n - d)}</span>`;
+    b.onclick = () => selectMission(m);
+    box.appendChild(b);
+  });
+}
+function renderSteps() {
+  const M = MISSIONS[mode], n = M.steps.length, d = stepIndex();
+  $('mIcon').textContent = M.icon; $('mName').textContent = M.name;
+  $('mNum').textContent = `MISSION ${ORDER.indexOf(mode) + 1} OF ${ORDER.length}`;
+  $('mProg').textContent = `${d}/${n}`; $('mBar').style.width = (d / n * 100) + '%';
+  $('missionText').textContent = M.brief;
+  $('steps').innerHTML = '';
+  M.steps.forEach((s, i) => {
+    const li = document.createElement('li');
+    li.className = i < d ? 'done' : i === d ? 'now' : '';
+    li.innerHTML = `<span class="dot">${i < d ? '✓' : i + 1}</span><span class="tx"></span><span class="prog"></span>`;
+    li.querySelector('.tx').textContent = s.text;
+    $('steps').appendChild(li);
+  });
+  $('nextMission').hidden = d < n;
+}
+function renderBadges() {
+  $('badges').innerHTML = '';
+  for (const b of BADGES) {
+    const el = document.createElement('div'); el.className = 'badge' + (badges.has(b.id) ? ' got' : '');
+    el.innerHTML = `<span class="e">${b.e}</span>${b.name}`; el.title = badges.has(b.id) ? 'Unlocked!' : 'Locked';
+    $('badges').appendChild(el);
+  }
+  $('badgeCount').textContent = `${badges.size}/${BADGES.length}`;
+}
+
+/* ================= Starter code ================= */
+function starter() {
+  const m = mode, lines = [];
+  if (['auto', 'combined', 'mirror'].includes(m)) lines.push('    serial.writeValue("Light", pins.analogReadPin(AnalogPin.P0))');
+  if (['touch', 'combined'].includes(m)) lines.push('    serial.writeValue("Touch", pins.digitalReadPin(DigitalPin.P1))');
+  if (['dim', 'combined'].includes(m)) lines.push('    serial.writeValue("Pot", pins.analogReadPin(AnalogPin.P2))');
+  if (m === 'mirror') lines.push('    // Replace with your actual LED control logic', '    let brightness = 0', '    serial.writeValue("Brightness", brightness)');
+  $('code').textContent = 'basic.forever(function () {\n' + lines.join('\n') + '\n    basic.pause(50)\n})';
+}
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('code').textContent); $('copyStatus').textContent = 'Copied.'; }
+  catch { $('copyStatus').textContent = 'Select and copy the code manually.'; }
+};
+
+/* ================= Teacher preview ================= */
+let covering = false, cycleT = 0;
+$('preview').onchange = () => { reset(); };
+$('simTouch').onclick = () => { if (preview()) doToggle(); else toast('Turn on <b>Enable simulated inputs</b> first.'); };
+const cover = v => e => { e.preventDefault(); covering = v && preview(); if (v && !preview()) toast('Turn on <b>Enable simulated inputs</b> first.'); };
+$('simCover').addEventListener('pointerdown', cover(true));
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('simCover').addEventListener(ev, cover(false)));
+$('simCover').addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { covering = preview(); e.preventDefault(); } });
+$('simCover').addEventListener('keyup', () => covering = false);
+
+/* ================= Scoreboard ================= */
+let score = { elapsed: 0, good: 0, used: 0, night: 0 };
+function resetScore() { score = { elapsed: 0, good: 0, used: 0, night: 0 }; }
+$('resetScore').onclick = resetScore;
+
+/* ================= Main tick ================= */
+let lastFrame = { ready: false, b: 0, prevB: 0 }, prevB = 0, meterAngle = 0, lastT = performance.now();
+const MOOD_LABEL = { happy: '😺 Happy', sleepy: '😴 Snoozing', dark: '🙀 Too dark', waste: '😾 Wasteful' };
+
+function tick() {
+  const now = performance.now(), dt = Math.min(.5, (now - lastT) / 1000); lastT = now;
+  const p = preview();
+  if (p && $('dayCycle').checked) { cycleT += dt; $('simLight').value = Math.round(512 + 470 * Math.sin(cycleT * Math.PI * 2 / 24)); }
+  let light = p ? +$('simLight').value : fresh('light') ? vals.light : null;
+  if (p && covering) light = Math.min(light, 60);
+  const pot = p ? +$('simPot').value : fresh('pot') ? vals.pot : null;
+  const normal = light === null ? null : $('invert').checked ? 1023 - light : light;
+  const threshold = +$('threshold').value;
+
+  let ready = false, b = 0;
+  if (mode === 'auto') { ready = normal !== null; b = normal < threshold ? 100 : 0; }
+  else if (mode === 'touch') { ready = p || fresh('touch'); b = toggled ? 100 : 0; }
+  else if (mode === 'dim') { ready = pot !== null; b = pot / 1023 * 100; }
+  else if (mode === 'combined') { ready = (p || fresh('touch')) && (override ? pot !== null : normal !== null); b = override ? pot / 1023 * 100 : normal < threshold ? 100 : 0; }
+  else { ready = p || fresh('brightness'); b = p ? +$('simOutput').value : vals.brightness; }
+  brightness = ready ? Math.round(b) : 0;
+  if (brightness > 0 && prevB === 0 && ready) SND.on();
+  if (brightness === 0 && prevB > 0) SND.off();
+
+  if (normal !== null) { mm.min = Math.min(mm.min ?? Infinity, normal); mm.max = Math.max(mm.max ?? -Infinity, normal); }
+
+  // Pixel's mood
+  const dark = normal === null ? null : normal < threshold;
+  let mood = 'sleepy', words = 'Hi! Connect a micro:bit to start.';
+  if (ready) {
+    if (dark === null) { mood = brightness > 0 ? 'happy' : 'sleepy'; words = brightness > 0 ? 'Nice and bright!' : 'Zzz… lamp is off.'; }
+    else if (dark) { mood = brightness >= 20 ? 'happy' : 'dark'; words = brightness >= 20 ? 'Perfect reading light!' : "It's too dark! I can't see!"; }
+    else { mood = brightness === 0 ? 'happy' : 'waste'; words = brightness === 0 ? 'Lovely daylight ☀️' : "It's sunny! Save power?"; }
+    score.elapsed += dt; score.used += brightness / 100 * dt;
+    if (mood === 'happy' || mood === 'sleepy') score.good += dt;
+    if (dark && brightness >= 20) { score.night += dt; if (score.night >= 10) award('night'); }
+    if (brightness > 0) award('first');
+    if (score.elapsed >= 60 && score.good / score.elapsed >= .8 && 1 - score.used / score.elapsed >= .4 && normal !== null) award('eco');
+  }
+
+  const f = { ready, b: brightness, prevB, normal, threshold, override, toggles: toggleEvents };
+  toggleEvents = 0;
+  lastFrame = f;
+
+  // Mission step logic
+  const M = MISSIONS[mode], idx = stepIndex();
+  if (idx < M.steps.length && ready) {
+    const s = M.steps[idx];
+    if (s.check(f, dt)) {
+      progress[mode] = idx + 1; store.set('slhq.progress', progress);
+      if (progress[mode] >= M.steps.length) {
+        SND.win(); confetti(); banner(`${M.icon} Mission complete!`, M.name); say('You did it! 🎉', 'happy', 3); award(M.badge);
+      } else { SND.step(); say(['Nice!', 'Great work!', 'Ooh, clever!', 'Keep going!'][idx % 4], 'happy', 1.2); }
+      enterStep(f); renderSteps(); renderMissionList();
+    }
+  }
+  prevB = brightness;
+
+  render(f, light, mood, words, dt);
+}
+
+/* ================= Rendering ================= */
+function render(f, light, mood, words, dt) {
+  const { ready, normal, threshold } = f;
+  const daylight = normal === null ? .6 : normal / 1023;
+  $('sky').setAttribute('fill', `rgb(${Math.round(25 + 130 * daylight)},${Math.round(40 + 165 * daylight)},${Math.round(70 + 165 * daylight)})`);
+  $('sun').setAttribute('opacity', daylight);
+  $('sun').setAttribute('cy', 123 + (1 - daylight) * 100);
+  $('night').setAttribute('opacity', Math.max(0, 1 - daylight * 2.2));
+  $('shade').setAttribute('opacity', .65 * (1 - daylight));
+  $('lampGlow').setAttribute('opacity', brightness / 100);
+  $('beam').setAttribute('opacity', brightness / 100 * .8);
+  $('lamp').setAttribute('fill', brightness ? '#fff0a0' : '#d1c6b5');
+  $('switchDot').setAttribute('fill', brightness ? '#63bb83' : '#8a98a4');
+  meterAngle = (meterAngle + brightness / 100 * 540 * dt) % 360;
+  $('meterNeedle').setAttribute('transform', `rotate(${meterAngle})`);
+
+  // Cat
+  let m = mood, w = words;
+  if (catSay && performance.now() < catSay.until) { m = catSay.mood; w = catSay.text; }
+  const eyes = { happy: 'eyesHappy', sleepy: 'eyesHappy', dark: 'eyesWide', waste: 'eyesCross' }[m] || 'eyesOpen';
+  ['eyesOpen', 'eyesHappy', 'eyesWide', 'eyesCross'].forEach(id => $(id).setAttribute('opacity', id === eyes ? 1 : 0));
+  $('bubbleText').textContent = w;
+  const tw = Math.min(330, $('bubbleText').getComputedTextLength() + 28);
+  $('bubbleRect').setAttribute('x', 684 - tw); $('bubbleRect').setAttribute('width', tw);
+  $('cat').style.transform = m === 'dark' ? `translate(0, ${Math.sin(performance.now() / 60) * 1.5}px)` : '';
+
+  // Stats
+  $('lightVal').textContent = light === null ? '—' : Math.round(light);
+  $('output').textContent = ready ? (brightness ? brightness + '%' : 'OFF') : '—';
+  $('energy').textContent = ready ? brightness + '%' : '—';
+  $('moodVal').textContent = ready ? MOOD_LABEL[mood] : '—';
+  $('thresholdVal').textContent = threshold;
+
+  // Scoreboard
+  if (score.elapsed > 3) {
+    const smart = Math.round(score.good / score.elapsed * 100), eco = Math.round((1 - score.used / score.elapsed) * 100);
+    $('smartVal').textContent = smart + '%'; $('smartBar').style.width = smart + '%';
+    $('ecoVal').textContent = eco + '%'; $('ecoBar').firstElementChild.style.width = eco + '%';
+  } else { $('smartVal').textContent = '—'; $('ecoVal').textContent = '—'; $('smartBar').style.width = '0'; $('ecoBar').firstElementChild.style.width = '0'; }
+
+  // Mission feedback
+  const M = MISSIONS[mode], idx = stepIndex(), s = M.steps[idx];
+  const cur = $('steps').querySelector('li.now .prog');
+  if (cur) cur.textContent = s && s.prog && Object.keys(ms).length ? s.prog() : '';
+  $('challenge').innerHTML = s && ready && s.challenge ? s.challenge(f) : s && s.hint ? `<p class="hint">💡 ${typeof s.hint === 'function' ? s.hint() : s.hint}</p>` : '';
+  $('feedback').textContent = !s ? '🎉 Mission complete! Try the next one, or replay to beat it again.'
+    : ready ? (preview() ? 'PREVIEW · ' : 'LIVE · ') + (mode === 'combined' ? (f.override ? 'Manual dimmer' : 'Automatic lighting') : brightness ? 'Light on' : 'Light off')
+    : 'Waiting for required sensor readings. No live output displayed.';
+  $('inputs').textContent = ['light', 'touch', 'pot', 'brightness'].map(k => k + ': ' + (fresh(k) ? vals[k] : '—')).join(' | ');
+
+  pushHistory(f, light);
+}
+
+/* ================= Live chart ================= */
+const hist = [], HMAX = 300; // 30 s at 10 Hz
+const SERIES = {
+  auto: { key: 'light', label: 'Light reading', max: 1023 }, combined: { key: 'light', label: 'Light reading', max: 1023 },
+  mirror: { key: 'light', label: 'Light reading', max: 1023 }, dim: { key: 'pot', label: 'Dimmer reading', max: 1023 },
+  touch: { key: 'touch', label: 'Touch (0 / 1)', max: 1 }
+};
+const X0 = 48, X1 = 706, Y0 = 12, Y1 = 118, SY0 = 134, SY1 = 148;
+let hoverX = null;
+function pushHistory(f, light) {
+  const S = SERIES[mode], p = preview();
+  let v = null;
+  if (S.key === 'light') v = light;
+  else if (S.key === 'pot') v = p ? +$('simPot').value : fresh('pot') ? vals.pot : null;
+  else v = p ? (toggled ? 1 : 0) : fresh('touch') ? vals.touch : null;
+  hist.push({ t: performance.now(), v, b: f.ready ? brightness : null });
+  if (hist.length > HMAX) hist.shift();
+  drawChart();
+}
+const svgNS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) { const e = document.createElementNS(svgNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
+function drawChart() {
+  const S = SERIES[mode], svg = $('chart'), n = hist.length;
+  svg.replaceChildren();
+  const xAt = i => X1 - (n - 1 - i) * (X1 - X0) / (HMAX - 1);
+  const yAt = v => Y1 - v / S.max * (Y1 - Y0);
+  // grid + y labels
+  const ticks = S.max === 1 ? [0, 1] : [0, 512, 1023];
+  for (const t of ticks) {
+    svg.append(el('line', { x1: X0, x2: X1, y1: yAt(t), y2: yAt(t), stroke: 'var(--grid)', 'stroke-width': 1 }));
+    svg.append(el('text', { x: X0 - 8, y: yAt(t) + 4, 'text-anchor': 'end' }, t));
+  }
+  svg.append(el('text', { x: X0, y: 172 }, '30 s ago'));
+  svg.append(el('text', { x: X1, y: 172, 'text-anchor': 'end' }, 'now'));
+  svg.append(el('text', { x: X0 - 8, y: SY1 - 3, 'text-anchor': 'end' }, 'Lamp'));
+  // threshold
+  if (['auto', 'combined'].includes(mode)) {
+    const thr = +$('threshold').value, raw = $('invert').checked ? 1023 - thr : thr, y = yAt(raw);
+    svg.append(el('line', { x1: X0, x2: X1, y1: y, y2: y, stroke: 'var(--text-secondary)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    svg.append(el('text', { x: X0 + 6, y: y - 5, 'font-weight': 600 }, `Threshold ${thr}${$('invert').checked ? ' (reversed)' : ''}`));
+  }
+  // lamp strip (runs of equal brightness)
+  svg.append(el('rect', { x: X0, y: SY0, width: X1 - X0, height: SY1 - SY0, rx: 4, fill: '#f3f6f9' }));
+  for (let i = 0; i < n;) {
+    let j = i; while (j + 1 < n && hist[j + 1].b === hist[i].b) j++;
+    const b = hist[i].b;
+    if (b) svg.append(el('rect', { x: xAt(i), y: SY0, width: Math.max(1, xAt(j) - xAt(i) + (X1 - X0) / HMAX), height: SY1 - SY0, fill: 'var(--lamp)', opacity: .25 + .75 * b / 100 }));
+    i = j + 1;
+  }
+  // series line (gaps where no data)
+  let d = '', pen = false;
+  hist.forEach((h, i) => {
+    if (h.v === null) { pen = false; return; }
+    d += (pen ? 'L' : 'M') + xAt(i).toFixed(1) + ' ' + yAt(h.v).toFixed(1);
+    pen = true;
+  });
+  if (d) svg.append(el('path', { d, fill: 'none', stroke: 'var(--series-1)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  else svg.append(el('text', { x: (X0 + X1) / 2, y: (Y0 + Y1) / 2, 'text-anchor': 'middle' }, `No ${S.label.toLowerCase()} yet`));
+  // hover layer
+  if (hoverX !== null && n) {
+    const i = Math.max(0, Math.min(n - 1, Math.round(n - 1 - (X1 - hoverX) / ((X1 - X0) / (HMAX - 1)))));
+    const h = hist[i], x = xAt(i);
+    svg.append(el('line', { x1: x, x2: x, y1: Y0, y2: SY1, stroke: 'var(--text-primary)', 'stroke-width': 1 }));
+    if (h.v !== null) svg.append(el('circle', { cx: x, cy: yAt(h.v), r: 5, fill: 'var(--series-1)', stroke: 'var(--surface-1)', 'stroke-width': 2 }));
+    const tip = $('tip'), rect = svg.getBoundingClientRect(), sc = rect.width / 720;
+    tip.style.display = 'block'; tip.style.left = (svg.offsetLeft + x * sc) + 'px'; tip.style.top = (svg.offsetTop + Y0 * sc + 40) + 'px';
+    tip.textContent = `${((performance.now() - h.t) / 1000).toFixed(1)} s ago · ${S.label}: ${h.v ?? '—'} · Lamp: ${h.b === null ? '—' : h.b ? h.b + '%' : 'off'}`;
+  } else $('tip').style.display = 'none';
+  svg.append(el('rect', { id: 'hit', x: X0 - 10, y: 0, width: X1 - X0 + 20, height: 160, fill: 'transparent' }));
+  // table view
+  if ($('tableWrap').open && n && Math.round(hist[n - 1].t / 1000) !== drawChart.lastSec) {
+    drawChart.lastSec = Math.round(hist[n - 1].t / 1000);
+    $('thSeries').textContent = S.label;
+    const rows = [];
+    for (let k = n - 1, c = 0; k >= 0 && c < 10; k -= 10, c++) { const h = hist[k]; rows.push(`<tr><td>−${((performance.now() - h.t) / 1000).toFixed(0)} s</td><td>${h.v ?? '—'}</td><td>${h.b === null ? '—' : h.b + '%'}</td></tr>`); }
+    $('tbody').innerHTML = rows.join('');
+  }
+}
+$('chart').addEventListener('pointermove', e => { const r = $('chart').getBoundingClientRect(); hoverX = (e.clientX - r.left) / r.width * 720; if (hoverX < X0 - 10 || hoverX > X1 + 10) hoverX = null; });
+$('chart').addEventListener('pointerleave', () => hoverX = null);
+
+/* ================= Start ================= */
+renderBadges(); selectMission(mode); buttons();
+setInterval(tick, 100);
+</script>
+</body>
+</html>
